@@ -24,13 +24,15 @@ jobs:
           set -euo pipefail
           mkdir -p ready-extracted
           unzip -q indie_hub_ready.zip -d ready-extracted
-          echo "=== ARCHIVE FILE TREE (first 250 files) ==="
-          find ready-extracted -type f | sort | head -250
           echo "=== PROJECT MANIFESTS ==="
-          while IFS= read -r file; do
+          find ready-extracted -type f -not -path '*/node_modules/*' | grep -E '/(package\.json|app\.json|app\.config\.(js|ts)|eas\.json|vite\.config\.ts|capacitor\.config\.ts)$' | sort | while IFS= read -r file; do
             echo "--- $file ---"
             cat "$file"
             echo
-          done < <(find ready-extracted -type f \\( -name package.json -o -name app.json -o -name app.config.js -o -name app.config.ts -o -name eas.json -o -name vite.config.ts -o -name capacitor.config.ts \\) -not -path '*/node_modules/*' | sort)
+          done
+          echo "=== MOBILE APP SOURCE SUMMARY ==="
+          find ready-extracted/apps/mobile -maxdepth 4 -type f | sort
           echo "=== ANDROID / NATIVE MARKERS ==="
-          find ready-extracted -maxdepth 5 -type f \\( -name AndroidManifest.xml -o -name build.gradle -o -name settings.gradle -o -name gradlew -o -name '*.xcodeproj' \\) | sort
+          find ready-extracted -maxdepth 6 -type f | grep -E '/(AndroidManifest\.xml|build\.gradle|settings\.gradle|gradlew)$' || true
+          echo "=== README ==="
+          sed -n '1,220p' ready-extracted/README.md
