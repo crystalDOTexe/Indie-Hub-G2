@@ -1,0 +1,36 @@
+name: Inspect Indie-Hub Ready ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-ready-zip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Inspect archive structure and app manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ready-extracted
+          unzip -q indie_hub_ready.zip -d ready-extracted
+          echo "=== ARCHIVE FILE TREE (first 250 files) ==="
+          find ready-extracted -type f | sort | head -250
+          echo "=== PROJECT MANIFESTS ==="
+          while IFS= read -r file; do
+            echo "--- $file ---"
+            cat "$file"
+            echo
+          done < <(find ready-extracted -type f \\( -name package.json -o -name app.json -o -name app.config.js -o -name app.config.ts -o -name eas.json -o -name vite.config.ts -o -name capacitor.config.ts \\) -not -path '*/node_modules/*' | sort)
+          echo "=== ANDROID / NATIVE MARKERS ==="
+          find ready-extracted -maxdepth 5 -type f \\( -name AndroidManifest.xml -o -name build.gradle -o -name settings.gradle -o -name gradlew -o -name '*.xcodeproj' \\) | sort
