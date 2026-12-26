@@ -43,6 +43,11 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           echo "Found app at: $APP_DIR"
 
+      - name: Align React with React Native 0.88
+        run: |
+          cd "$APP_DIR"
+          npm pkg set "dependencies.react=19.3.0"
+
       - name: Install dependencies
         run: |
           cd "$APP_DIR"
