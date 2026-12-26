@@ -53,6 +53,11 @@ jobs:
           cd "$APP_DIR"
           npm install
 
+      - name: Install Expo Babel preset
+        run: |
+          cd "$APP_DIR"
+          npx expo install babel-preset-expo
+
       - name: Generate native Android project
         run: |
           cd "$APP_DIR"
