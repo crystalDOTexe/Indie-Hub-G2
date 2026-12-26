@@ -1,0 +1,70 @@
+name: Build Indie-Hub Ready Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-ready-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out G2 build repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: indie_hub_ready.zip
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract project ZIP
+        run: |
+          set -euo pipefail
+          mkdir -p ready-extracted
+          unzip -q indie_hub_ready.zip -d ready-extracted
+          test -f ready-extracted/apps/mobile/package.json
+          test -f ready-extracted/apps/mobile/app.json
+
+      - name: Install mobile dependencies
+        working-directory: ready-extracted/apps/mobile
+        run: |
+          npm install --no-audit --no-fund
+
+      - name: Check Expo project configuration
+        working-directory: ready-extracted/apps/mobile
+        run: |
+          npx expo config --type public
+          npx expo-doctor
+
+      - name: Generate native Android project
+        working-directory: ready-extracted/apps/mobile
+        run: |
+          npx expo prebuild --platform android --clean
+
+      - name: Build release APK
+        working-directory: ready-extracted/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-hub-ready-android-apk
+          path: ready-extracted/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
