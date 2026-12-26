@@ -41,7 +41,7 @@ jobs:
         working-directory: ready-extracted/apps/mobile
         run: |
           npm install --no-audit --no-fund
-          npx expo install expo-font
+          npx expo install expo-font expo-asset
 
       - name: Check Expo project configuration
         working-directory: ready-extracted/apps/mobile
